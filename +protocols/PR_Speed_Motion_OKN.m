@@ -1,54 +1,37 @@
 classdef PR_Speed_Motion_OKN < handle
-% Matlab class for running an experimental protocl
-%
-% The class constructor can be called with a range of arguments:
-%
 
     properties (Access = public)
-        Iti          double = 1;         % default Iti duration
-        startTime    double = 0;         % trial start time
-        itiStart     double = 0;         % start of iti interval
-        rewardGap    double = 0;         % gap for next target onset
-        rewardTime   double = 0;         % store time of last reward
+        Iti          double = 1;
+        startTime    double = 0;
+        itiStart     double = 0;
     end
 
     properties (SetAccess = private)
-        winPtr; % ptb window
-        state           double = 0;      % state counter
-        error           double = 0;      % error state in trial
+        winPtr;
+        state           double = 0;
+        error           double = 0;
         %*********
-        hGrating = [];     % marmoview.stimuli.grating
+        hGrating = [];     % stimuli.DriftGrating
         %*********
-        S;              % copy of Settings struct (loaded per trial start)
-        P;              % copy of Params struct (loaded per trial)
-        trialsList;     % store copy of trial list (not good to keep in S)
-        %**********************************
-        D = struct();        % store PR data (see end_plots)
-    end
-
-    properties (SetAccess = private)
-        %********* stimulus structs for use
-        % which noise stim (if long term duration)
-        noiseStim = 0;
-        % tested orientations
-        ori = 0;
-        spatialFreq = 0.2;
-        temporalFrequency = 1;      %
-        % speed change phase step
-        speedStep = 1;
-        %******* parameters for Noise History grating stimulus
-        NoiseHistory = []; % list of noise frames over trial and their times
-        FrameCount = 0;    % count noise frames
-        % twenty second maximum
+        S;
+        P;
+        trialsList;
+        %*********
+        noiseStim = 0;        % 1/2 toggled per trial -> direction
+        speedDegPerSec = 0;   % this trial's drift speed
+        %*******
+        NoiseHistory = [];
+        FrameCount = 0;
         MaxFrame = (120*20);
-        TrialDur = 0;      % store internally the trial duration (make less than 20)
-        StimPhase = 1;
+        TrialDur = 0;
+        %**********************************
+        D = struct;
     end
 
     methods (Access = public)
         function obj = PR_Speed_Motion_OKN(winPtr)
             obj.winPtr = winPtr;
-            obj.trialsList = [];  % should be set by generate call
+            obj.trialsList = [];
         end
 
         function state = get_state(obj)
@@ -56,145 +39,96 @@ classdef PR_Speed_Motion_OKN < handle
         end
 
         function initFunc(obj, S, P)
-
-            %********** Set-up for trial indexing (required)
-            cors = [0,4];  % count these errors as correct trials
-            reps = [1,2];  % count these errors like aborts, repeat
-            obj.trialsList = [];  % empty for this protocol
-            %**********
-
-            % Create stimulus bank
+            obj.trialsList = [];
             obj.NoiseHistory = zeros(obj.MaxFrame, 2);
-            obj.spatialFreq = P.spf;
-            obj.temporalFrequency = S.frameRate / P.gratingcycle;
-            obj.ori = P.ori;
-            %******
-            obj.hGrating = cell(1, P.gratingcycle);
-            obj.StimPhase = 1;
-            %*********
-            fprintf('Creating stimuli... ');
-            for i = 1:P.gratingcycle
-                fprintf('%u  ', i);
-                %******** replace dot field with full-field grating
-                obj.hGrating{1,i} = stimuli.grating(obj.winPtr);
-                obj.hGrating{1,i}.position = S.centerPix;
-                if isinf(P.noiseradius)
-                    obj.hGrating{1,i}.radius = Inf; %fill entire screen
-                    obj.hGrating{1,i}.screenRect = S.screenRect;
-                else
-                    obj.hGrating{1,i}.radius = round(P.noiseradius * S.pixPerDeg);
-                end
-                %*********
-                obj.hGrating{1,i}.orientation = obj.ori - 90;  % 0 is right
-                obj.hGrating{1,i}.phase = (360*((i-1) / P.gratingcycle));
-                obj.hGrating{1,i}.cpd = obj.spatialFreq;
-                %*******
-                obj.hGrating{1,i}.range = P.noiserange;
-                obj.hGrating{1,i}.square = logical(P.squareWave);
-                obj.hGrating{1,i}.dutyCycle = P.dutyCycle;
-                obj.hGrating{1,i}.squareAperture = false;
-                obj.hGrating{1,i}.gauss = true;
-                obj.hGrating{1,i}.bkgd = P.bkgd;
-                obj.hGrating{1,i}.transparent = 0.5;
-                obj.hGrating{1,i}.pixperdeg = S.pixPerDeg;
-                obj.hGrating{1,i}.updateTextures();
+
+            fprintf('Creating drifting grating stimulus... ');
+            obj.hGrating = stimuli.DriftGrating(obj.winPtr);
+            obj.hGrating.pixperdeg = S.pixPerDeg;
+            obj.hGrating.bkgd = P.bkgd;
+            if isinf(P.noiseradius)
+                obj.hGrating.radius = Inf;
+                obj.hGrating.screenRect = S.screenRect;
+            else
+                obj.hGrating.radius = round(P.noiseradius * S.pixPerDeg);
+                obj.hGrating.position = S.centerPix;
             end
             fprintf('Done\n');
-            %****************
         end
 
         function closeFunc(obj)
-            if iscell(obj.hGrating)
-                for i = 1:obj.P.gratingcycle
-                    if ~isempty(obj.hGrating{1,i})
-                        obj.hGrating{1,i}.CloseUp();
-                    end
-                end
+            if ~isempty(obj.hGrating)
+                obj.hGrating.CloseUp();
             end
         end
 
         function generate_trialsList(obj, S, P)
-            % Call a function outside class (easier for us to edit)
-            obj.trialsList = [];  %all random for this one
+            obj.trialsList = [];
         end
 
         function P = next_trial(obj, S, P)
-            %********************
             obj.S = S;
             obj.P = P;
             obj.error = 0;
             obj.FrameCount = 0;
-            %********
+
             if (P.trialdur < 20)
                 obj.TrialDur = P.trialdur;
             else
                 obj.TrialDur = 20;
             end
 
-            %*************
             if (obj.noiseStim == 1)
                 obj.noiseStim = 2;
             else
                 obj.noiseStim = 1;
             end
-            % o.noiseStim = randi(2);  %1 forward, 2 backward
-            obj.speedStep = 2^(randi(P.speednum) - 1);
-            %***********
-            obj.rewardTime = GetSecs();
-            obj.rewardGap = P.rewardGapTime;
-            %******** new resettings
+
+            % Random speed from log2 ladder off the base speed
+            % e.g. base 5, speednum 5 -> 5, 10, 20, 40, 80 deg/s
+            obj.speedDegPerSec = P.speedBase * 2^(randi(P.speednum) - 1);
+
+            % Same direction convention as PR_BinaryNoiseOKN:
+            % noiseStim==1 -> direction=+1 -> rightward motion
+            if obj.noiseStim == 1
+                obj.hGrating.direction = 1;
+            else
+                obj.hGrating.direction = -1;
+            end
+            obj.hGrating.speedDegPerSec = obj.speedDegPerSec;
+
+            % Push current GUI parameter values into the stimulus so edits
+            % take effect on the next trial (texture is rebuilt per trial)
+            obj.hGrating.cpd = P.spf;
+            obj.hGrating.dutyCycle = P.dutyCycle;
+            obj.hGrating.matchMeanLum = logical(P.matchMeanLum);
+            obj.hGrating.contrastLevel = P.contrastLevel;
+            obj.hGrating.bkgd = P.bkgd;
+
+            obj.hGrating.beforeTrial();  % rebuild texture + reset drift clock
+
             obj.NoiseHistory(:,:) = 0;
         end
 
         function [FP,TS] = prep_run_trial(obj)
-            % Flags that control transitions
-            % State is the main variable to control transitions. A protocol can be
-            % described by shifting through states. For this protocol:
-            % State 0 -- Foraging for targets
-            % State 1 -- Fixation entered on target
-            % State 2 -- Rewards for target, face shown
-            % State 3 -- Foraging finished
             obj.state = 0;
-            % Errors describe why a trial was not completed
-            % No possible errors for this type of experiment
             obj.error = 0;
-            %******* Plot States Struct (show fix in blue for eye trace)
-            % any special plotting of states,
-            % FP(1).states = 1:2; FP(1).col = 'b';
-            % would show states 1,2 in blue for eye trace
-            FP(1).states = 1;  %before fixation
+            FP(1).states = 1;
             FP(1).col = 'b-';
-            FP(2).states = 2;  % fixation held
+            FP(2).states = 2;
             FP(2).col = 'r';
-            FP(3).states = 3;  % reward on target
+            FP(3).states = 3;
             FP(3).col = 'g';
-            %***********
-            TS = 1:3;  % most states are time sensitive due to revcor
-            %****************
+            TS = 1:3;
             obj.startTime = GetSecs();
-            obj.Iti = obj.P.iti;  % default ITI, could be longer if error
+            obj.Iti = obj.P.iti;
         end
 
         function updateNoise(obj, xx, yy, currentTime)
             if (obj.FrameCount < obj.MaxFrame)
-                %***************
-                obj.hGrating{1, floor(obj.StimPhase)}.beforeFrame();
-                if (obj.noiseStim == 1)  % forward phase steps
-                    obj.StimPhase = obj.StimPhase + obj.speedStep;
-                    if (obj.StimPhase > obj.P.gratingcycle)
-                        obj.StimPhase = obj.StimPhase - obj.P.gratingcycle;
-                    end
-                else
-                    obj.StimPhase = obj.StimPhase - obj.speedStep;
-                    if (obj.StimPhase < 1)
-                        obj.StimPhase = obj.StimPhase + obj.P.gratingcycle;
-                    end
-                end
-                %**********
+                obj.hGrating.beforeFrame(currentTime);
                 obj.FrameCount = obj.FrameCount + 1;
-                % NOTE: store screen time in "continue_run_trial" after flip
                 obj.NoiseHistory(obj.FrameCount,2) = obj.noiseStim;
-                %**********
             end
         end
 
@@ -203,63 +137,43 @@ classdef PR_Speed_Motion_OKN < handle
             if (obj.state < 4)
                 keepgoing = 1;
             end
-            % this is also called post-screen flip, and thus can be used to
-            % time-stamp any previous graphics calls for object on the
-            % screen and things like that
             if (obj.FrameCount)
-                % store screen flip
                 obj.NoiseHistory(obj.FrameCount,1) = screenTime;
             end
-            %******************************************************
         end
 
-        %******************** THIS IS THE BIG FUNCTION *************
         function drop = state_and_screen_update(obj, currentTime, x, y)
             drop = 0;
-            %******* THIS PART CHANGES WITH EACH PROTOCOL ****************
             if (obj.state == 0)
-                obj.state = 1;  % jump in and plot eye traces
+                obj.state = 1;
             end
-            if currentTime > obj.startTime + obj.TrialDur
-                obj.state = 4;  % time to end trial
+            %******* Single reward delivered at trial completion
+            if (obj.state < 4) && (currentTime > obj.startTime + obj.TrialDur)
+                obj.state = 4;
                 obj.itiStart = GetSecs();
+                drop = 1;
             end
-            %***********************
 
-            % Always update the background
             obj.updateNoise(NaN, NaN, currentTime);
-
-            %******* Deliver random rewards through trial
-            if (obj.rewardTime > 0)
-                if ( (currentTime - obj.rewardTime) > obj.rewardGap)
-                    obj.rewardTime = currentTime;
-                    drop = 1;
-                end
-            end
-            %****************************************
         end
 
         function Iti = end_run_trial(obj)
-            % returns generic Iti interval
             Iti = obj.Iti - (GetSecs() - obj.itiStart);
         end
 
         function plot_trace(obj, handles)
-            %****** plot eccentric ring where stimuli appear
             h = handles.EyeTrace;
             set(h, 'NextPlot', 'Replace');
-            eyeRad = handles.eyeTraceRadius;
-            % Target ring
-            r = obj.P.noiseheight;
+            if isinf(obj.P.noiseradius)
+                r = 20;  % nominal ring for full-field display
+            else
+                r = obj.P.noiseradius;
+            end
             plot(h,r*cos(0:.01:1*2*pi), r*sin(0:.01:1*2*pi), '-k');
             set(h, 'NextPlot', 'Add');
         end
 
         function PR = end_plots(obj, P, A)
-            % NOTE, no need to copy anything from P itself, that is saved
-            % already on each trial in data .... copy parts that are not
-            % reflected in P at all and generated random per trial
-            % Some params are constant over trials, but still nice to store
             PR = struct();
             PR.error = obj.error;
             if obj.FrameCount == 0
@@ -267,20 +181,16 @@ classdef PR_Speed_Motion_OKN < handle
             else
                 PR.NoiseHistory = obj.NoiseHistory(1:obj.FrameCount,:);
             end
-            PR.ori = obj.ori;
-            PR.spatfreq = obj.spatialFreq;
-            PR.tempfreq = obj.temporalFrequency;
-            PR.noiseStim = obj.noiseStim; %differs based on noise type
-            PR.speedStep = obj.speedStep;
+            PR.noiseStim = obj.noiseStim;
+            PR.speedDegPerSec = obj.speedDegPerSec;
+            % Log the luminance levels actually displayed this trial --
+            % under matchMeanLum these depend on duty cycle (and clipping)
+            PR.dutyCycle = obj.hGrating.dutyCycle;
+            PR.matchMeanLum = obj.hGrating.matchMeanLum;
+            PR.lightLevel = obj.hGrating.lightLevel;
+            PR.darkLevel = obj.hGrating.darkLevel;
 
-            %%%% Record some data %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-            % It is advised not to store things too large here, like eye
-            % movements, that would be very inefficient
-            obj.D.error(A.j) = obj.error;   % TODO
-
-            %%%% Plot results %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-            % Nothing for now ...
-
+            obj.D.error(A.j) = obj.error;
         end
     end
 end
