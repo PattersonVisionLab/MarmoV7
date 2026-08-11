@@ -119,7 +119,7 @@ classdef PR_BinaryNoiseOKN < handle
             obj.hNoise.beforeTrial();  % fresh random texture + drift clock reset (reproducible from obj.currentSeed)
 
             obj.rewardTime = GetSecs();
-            obj.rewardGap = P.rewardGapTime;
+            % obj.rewardGap = P.rewardGapTime;
             obj.NoiseHistory(:,:) = 0;
         end
 
@@ -160,24 +160,34 @@ classdef PR_BinaryNoiseOKN < handle
             if (obj.state == 0)
                 obj.state = 1;
             end
-            if currentTime > obj.startTime + obj.TrialDur
+            %***************** Single reward delivered at trial completion
+            if (obj.state < 4) && (currentTime > obj.startTime + obj.TrialDur)
                 obj.state = 4;
                 obj.itiStart = GetSecs();
+                drop = 1;
             end
-
             obj.updateNoise(NaN, NaN, currentTime);
-
-            if (obj.rewardTime > 0)
-                if ( (currentTime - obj.rewardTime) > obj.rewardGap)
-                    obj.rewardTime = currentTime;
-                    drop = 1;
-                end
+        %     if currentTime > obj.startTime + obj.TrialDur
+        %         obj.state = 4;
+        %         obj.itiStart = GetSecs();
+        end
+        % 
+        %     obj.updateNoise(NaN, NaN, currentTime);
+        % 
+        %     if (obj.rewardTime > 0)
+        %         if ( (currentTime - obj.rewardTime) > obj.rewardGap)
+        %             obj.rewardTime = currentTime;
+        %             drop = 1;
+        %         end
+        %     end
+        % end
+        % 
+        % function Iti = end_run_trial(obj)
+        %     Iti = obj.Iti - (GetSecs() - obj.itiStart);
+        % end
+            function Iti = end_run_trial(obj)
+                Iti = obj.Iti - (GetSecs() - obj.itiStart);
             end
-        end
-
-        function Iti = end_run_trial(obj)
-            Iti = obj.Iti - (GetSecs() - obj.itiStart);
-        end
 
         function plot_trace(obj, handles)
             h = handles.EyeTrace;
