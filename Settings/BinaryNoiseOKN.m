@@ -31,8 +31,8 @@ S.CycleBackImage = 'If def, backimage every # trials:';
 %******* trial timing and reward
 P.trialdur = 10;
 S.trialdur = 'Trial Duration (s):';
-P.rewardGapTime = 2.0;
-S.rewardGapTime = 'Drop of juice every number seconds';
+% P.rewardGapTime = 2.0;
+% S.rewardGapTime = 'Drop of juice every number seconds';
 P.iti = 0.5;
 S.iti = 'Duration of intertrial interval (s):';
 if S.use8Bit
