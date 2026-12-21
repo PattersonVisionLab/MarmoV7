@@ -28,11 +28,11 @@ if S.verbose
 end
 
 %% Rig configuration options
-onrig = false;
+onrig = true;
 if onrig
     S.DataPixx = true;
     % string: Kinesis, NewEra, Solenoid, None
-    S.rewardType = "None";
+    S.rewardType = "NewEra";
     % string: "Trackpixx", "Eyelink", "Arrington", "Mouse"
     S.eyetrackerType = "Trackpixx";
     S.DummyEye = false;         % use mouse instead of eye tracker
@@ -50,10 +50,10 @@ end
 %% Set reward-specific parameters
 switch S.rewardType
     case "NewEra"
-        S.pumpCom = 'COM4';       % COM port the New Era syringe pump
-        S.pumpDiameter = 20;      % internal diameter of the juice syringe (mm)
+        S.pumpCom = '/dev/ttyUSB0';       % COM port the New Era syringe pump
+        S.pumpDiameter = 24;      % internal diameter of the juice syringe (mm)
         S.pumpRate = 20;          % rate to deliver juice (ml/minute)
-        S.pumpDefVol = 0.01;      % default dispensing volume (ml)
+        S.pumpDefVol = 0.03;      % default dispensing volume (ml)
     case "Kinesis"
         S.kinesis_serialNumber = '26250117';
         S.kinesis_stageName = "HS ZST213B";
@@ -99,7 +99,8 @@ if S.DummyScreen
    S.screenDistance = 40; %14; %57;    % Distance of eye to screen (cm)
 
 else    % Rig config
-   S.monitor = 'ViewPixx-OLED';        % Monitor used for display window
+   S.monitor = 'AMDScreen';        % Monitor used for display window
+   % S.monitor = 'DisplayPort-2';
    S.screenNumber = 1;                 % Designates the display for task stimuli
    S.frameRate =  120;                 % Frame rate of screen in Hz
    S.screenRect = [0 0 2560 1440];     % Screen dimensions in pixels

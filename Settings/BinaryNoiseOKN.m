@@ -59,8 +59,8 @@ P.contrastLevel = 96/255; % = 0.376, matches grating script's noiserange = 48/25
 S.contrastLevel = 'Contrast (0-1, 1 = full black/white):';
 %***** speed parameterization *******
 P.speedVeryLow = 1; % deg/s
-S.speedVeryLow = 'Very low speed condition (deg/s)';
+S.speedVeryLow = 'Low speed condition (deg/s)';
 P.speedLow = 10;   % deg/s
-S.speedLow = 'Low speed condition (deg/s):';
+S.speedLow = 'Mid speed condition (deg/s):';
 P.speedHigh = 40;  % deg/s
 S.speedHigh = 'High speed condition (deg/s):';

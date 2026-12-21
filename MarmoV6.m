@@ -227,6 +227,7 @@ function MarmoV6_OpeningFcn(hObject, eventdata, handles, varargin)
     % The task light is a neutral gray when no protocol is loaded
     ChangeLight(handles.TaskLight,[.5 .5 .5]);
     UpdateEyeText(handles);
+    set(handles.ParameterEdit, 'Parent', get(handles.TrialMaxEdit,'Parent'), 'Units', 'pixels', 'Position', [205 38 60 22]);
 
     % Update handles structure
     guidata(hObject, handles);
@@ -313,7 +314,14 @@ function Initialize_Callback(hObject, eventdata, handles)
     % SHOW THE PROTOCOL TITLE
     set(handles.ProtocolTitle,'String',handles.S.protocolTitle);
 
+    try sca;
+    end
+    %try PsychDataPixx('Close'); 
+    %end
+
     % OPEN THE PBT SCREEN
+    handles.S
+    handles.A
     handles.A = marmoview.openScreen(handles.S, handles.A);
 
     % INITIALIZE THE PROTOCOL
